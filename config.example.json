@@ -1,0 +1,10 @@
+{
+    "notion_token_file": "~/.notion_token",
+    "data_source_id": "填入 create_database.py 输出的数据源 ID",
+    "downloader_dir": "./TikTokDownloader",
+    "likes_csv": "./TikTokDownloader/Volume/Data/UID你的UID_我的喜欢_喜欢作品.csv",
+    "downloaded_archive_glob": "",
+    "state_dir": "./state",
+    "timezone_offset": "+08:00",
+    "regular_author_threshold": 10
+}

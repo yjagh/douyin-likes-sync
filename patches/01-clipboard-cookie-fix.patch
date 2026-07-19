@@ -1,0 +1,13 @@
+diff --git a/src/module/cookie.py b/src/module/cookie.py
+index 35842cc..206d144 100644
+--- a/src/module/cookie.py
++++ b/src/module/cookie.py
+@@ -35,7 +35,7 @@ class Cookie:
+         tiktok: bool = False,
+     ) -> bool:
+         """提取 Cookie 并写入配置文件"""
+-        if cookie is None:
++        if not cookie:
+             cookie: str = paste()
+ 
+         if not self.validate_cookie_minimal(cookie):

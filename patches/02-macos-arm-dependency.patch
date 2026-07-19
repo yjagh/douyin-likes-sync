@@ -1,0 +1,13 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 3a5e2d1..72a346e 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -16,7 +16,7 @@ dependencies = [
+     "gmssl>=3.2.2",
+     "httpx[socks]>=0.28.1",
+     "lxml>=6.1.1",
+-    "never-jscore>=3.2.0",
++    "never-jscore>=3.2.0; sys_platform != 'darwin'",
+     "openpyxl>=3.1.5",
+     "pydantic>=2.13.4",
+     "pyperclip>=1.11.0",
