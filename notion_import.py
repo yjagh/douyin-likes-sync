@@ -97,14 +97,15 @@ def existing_pages() -> list[dict]:
                 "regular": p.get("常客", {}).get("checkbox", False),
                 "year": year_sel["name"] if year_sel else "",
                 "seq": p.get("点赞序号", {}).get("number"),
+                "downloaded": p.get("已下载", {}).get("checkbox", False),
             })
         if not r.get("has_more"):
             return pages
         cursor = r.get("next_cursor")
 
 
-def backfill_existing(pages: list[dict], regulars: set[str]) -> None:
-    """给已入库页面回填 常客 勾选和 年份 select"""
+def backfill_existing(pages: list[dict], regulars: set[str], downloaded_ids: set[str]) -> None:
+    """给已入库页面回填 常客/年份/已下载（已下载只补勾不取消，本地文件是既成事实）"""
     fixed = 0
     for p in pages:
         want_regular = p["author"] in regulars
@@ -114,6 +115,8 @@ def backfill_existing(pages: list[dict], regulars: set[str]) -> None:
             props["常客"] = {"checkbox": want_regular}
         if want_year and p["year"] != want_year:
             props["年份"] = {"select": {"name": want_year}}
+        if not p["downloaded"] and p["wid"] in downloaded_ids:
+            props["已下载"] = {"checkbox": True}
         if props:
             r = req("PATCH", f"{API}/pages/{p['page_id']}", json={"properties": props})
             fixed += r.status_code == 200
@@ -200,12 +203,13 @@ def main():
     regulars = {a for a, c in author_counts.items() if c >= REGULAR_N}
     print(f"常客作者(点赞≥{REGULAR_N}次): {len(regulars)} 人", flush=True)
 
-    pages = existing_pages()
-    print(f"Notion 库中已有 {len(pages)} 条", flush=True)
-    backfill_existing(pages, regulars)
-    done |= {p["wid"] for p in pages if p["wid"]}
-
+    # 已下载集合：优先读采集器的下载记录数据库（实时），归档 CSV 作为补充
     downloaded_ids = set()
+    record_db = CFG["_downloader_dir"] / "Volume" / "DouK-Downloader.db"
+    if record_db.exists():
+        import sqlite3
+        with sqlite3.connect(record_db) as conn:
+            downloaded_ids |= {r[0] for r in conn.execute("SELECT ID FROM download_data")}
     if pattern := CFG.get("downloaded_archive_glob"):
         from glob import glob as fglob
         p = Path(pattern).expanduser()
@@ -214,6 +218,12 @@ def main():
         for f in fglob(str(p)):
             with open(f, encoding="utf-8-sig") as fh:
                 downloaded_ids |= {r["作品ID"] for r in csv.DictReader(fh)}
+    print(f"本地已下载记录: {len(downloaded_ids)} 条", flush=True)
+
+    pages = existing_pages()
+    print(f"Notion 库中已有 {len(pages)} 条", flush=True)
+    backfill_existing(pages, regulars, downloaded_ids)
+    done |= {p["wid"] for p in pages if p["wid"]}
 
     # 收集待导入的新行；点赞序号从库内最小值向下递减分配，
     # 保证增量同步的新点赞（CSV 尾部追加、批内新在前）仍排在最前
